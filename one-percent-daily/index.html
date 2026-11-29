@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>One Percent Daily</title>
+<meta name="description" content="A daily habit tracker based on Atomic Habits.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#F2F4F0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1412" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="1% Daily">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: single phone column, sticky date header, cards stacked, fixed bottom tab bar. */
+:root{
+  --bg:#F2F4F0; --surface:#FFFFFF; --sunk:#E7EBE5; --ink:#15201B; --muted:#5D6A63; --line:#D9DFD8;
+  --accent:#1E7A53; --accent-ink:#FFFFFF; --accent-soft:#D6EDE1; --warn:#B4541A; --warn-soft:#F8E4D6;
+  --f-display:"Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --f-body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, Menlo, monospace;
+  --r:16px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1412; --surface:#17201C; --sunk:#111915; --ink:#E7EEE9; --muted:#93A39A; --line:#26332D;
+  --accent:#4FD29A; --accent-ink:#06261A; --accent-soft:#16392A; --warn:#F09A5E; --warn-soft:#3A2416; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1412; --surface:#17201C; --sunk:#111915; --ink:#E7EEE9; --muted:#93A39A; --line:#26332D;
+  --accent:#4FD29A; --accent-ink:#06261A; --accent-soft:#16392A; --warn:#F09A5E; --warn-soft:#3A2416; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{color-scheme:light;padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;overscroll-behavior-y:none}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body);-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 calc(96px + env(safe-area-inset-bottom,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:14px 10px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.eyebrow{font:500 11px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font:800 28px/1.05 var(--f-display);margin:6px 0 0;text-wrap:balance;letter-spacing:-.01em}
+h2{font:700 18px/1.2 var(--f-display);margin:0;text-wrap:balance}
+.compound{text-align:right;flex-shrink:0}
+.compound b{display:block;font:700 24px/1 var(--f-display);color:var(--accent);font-variant-numeric:tabular-nums}
+.compound small{font:500 10.5px/1.3 var(--f-mono);color:var(--muted)}
+
+.stack{display:flex;flex-direction:column;gap:12px}
+.law{background:var(--ink);color:var(--bg);border-radius:var(--r);padding:16px 18px;display:grid;gap:6px}
+.law .eyebrow{color:color-mix(in srgb,var(--bg) 65%,transparent)}
+.law p{margin:0;font:600 16px/1.35 var(--f-display)}
+.law span{font-size:13px;opacity:.8}
+
+.meter{display:flex;align-items:center;gap:12px;padding:4px 2px}
+.bar{flex:1;height:8px;border-radius:99px;background:var(--sunk);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s ease}
+.meter span{font:500 12px var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+
+.habit{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:grid;grid-template-columns:1fr auto;gap:10px 12px;align-items:start}
+.habit.done{background:color-mix(in srgb,var(--accent-soft) 55%,var(--surface))}
+.habit .meta{min-width:0;display:grid;gap:4px}
+.habit .name{font:700 17px/1.25 var(--f-display);overflow-wrap:anywhere}
+.habit .who{font-size:12.5px;color:var(--muted)}
+.habit .who em{font-style:normal;color:var(--accent);font-weight:600}
+.habit .cue{font-size:13px;color:var(--ink);opacity:.85;overflow-wrap:anywhere}
+.tag{display:inline-flex;align-items:center;gap:6px;font:500 11px/1 var(--f-mono);padding:5px 8px;border-radius:99px;background:var(--sunk);color:var(--muted);width:max-content;max-width:100%}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.hot{background:var(--accent-soft);color:var(--accent)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.vote{width:56px;height:56px;border-radius:50%;border:2px solid var(--line);background:var(--surface);display:grid;place-items:center;transition:transform .15s ease,background .2s,border-color .2s}
+.vote svg{width:26px;height:26px;stroke:var(--muted);fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.vote:active{transform:scale(.92)}
+.done .vote{background:var(--accent);border-color:var(--accent)}
+.done .vote svg{stroke:var(--accent-ink)}
+.week{grid-column:1/-1;display:flex;gap:6px;align-items:center}
+.week i{flex:1;height:6px;border-radius:3px;background:var(--sunk)}
+.week i.on{background:var(--accent)}
+.week i.today{outline:1.5px solid var(--muted);outline-offset:1.5px}
+.tiny{grid-column:1/-1;font-size:13px;border-top:1px dashed var(--line);padding-top:9px;color:var(--muted)}
+.tiny b{color:var(--ink);font-weight:600}
+@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+.popped .vote{animation:pop .35s ease}
+
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:600;background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:var(--sunk);color:var(--ink)}
+.btn.danger{background:var(--warn-soft);color:var(--warn)}
+.btn.block{width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row > *{flex:1}
+
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:var(--r);padding:18px;display:grid;gap:12px}
+.empty p{margin:0;color:var(--muted)}
+.starter{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--sunk);border:0;text-align:left;width:100%}
+.starter b{display:block;font-weight:600}
+.starter small{color:var(--muted)}
+.starter span.plus{font:700 20px var(--f-display);color:var(--accent)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:12px;min-width:0}
+.panel p.note{margin:0;font-size:13px;color:var(--muted)}
+.chart{width:100%;height:150px;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px;background:var(--accent)}
+.legend i.dash{background:repeating-linear-gradient(90deg,var(--muted) 0 4px,transparent 4px 7px)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--sunk);border-radius:12px;padding:10px}
+.stat b{display:block;font:700 22px/1.1 var(--f-display);font-variant-numeric:tabular-nums}
+.stat small{font-size:11.5px;color:var(--muted)}
+.heat{display:grid;grid-template-columns:repeat(12,1fr);grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:4px}
+.heat i{aspect-ratio:1;border-radius:4px;background:var(--sunk);max-width:100%}
+.ident{display:grid;gap:10px}
+.ident div{display:grid;gap:4px}
+.ident .lbl{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}
+.ident .lbl span{font:500 12px var(--f-mono);color:var(--muted);flex-shrink:0}
+
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.hrow:last-child{border-bottom:0}
+.hrow > div{min-width:0}
+.hrow b{display:block;overflow-wrap:anywhere}
+.hrow small{color:var(--muted);overflow-wrap:anywhere}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+nav.tabs button{background:none;border:0;padding:10px 0 12px;display:grid;justify-items:center;gap:3px;font-size:11.5px;font-weight:500;color:var(--muted)}
+nav.tabs button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs button[aria-current="page"]{color:var(--accent)}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:6;width:54px;height:54px;border-radius:18px;border:0;background:var(--accent);color:var(--accent-ink);font:700 28px/1 var(--f-display);box-shadow:0 6px 20px color-mix(in srgb,var(--accent) 35%,transparent)}
+
+.sheet-bg{position:fixed;inset:0;z-index:20;background:rgba(5,10,8,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:22px 22px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:14px}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto}
+.field{display:grid;gap:5px}
+.field label{font-size:13px;font-weight:600}
+.field small{font-size:12px;color:var(--muted)}
+.field .law-k{font:500 10.5px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.field input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+.confirm{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:12px;display:grid;gap:10px;font-size:14px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:13.5px;max-width:calc(100% - 32px);text-align:center}
+.saved{font:500 10.5px var(--f-mono);color:var(--muted);text-align:center;padding-top:6px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow" id="dateLbl">Today</div>
+      <h1 id="viewTitle">Cast your votes</h1>
+    </div>
+    <div class="compound" title="Each fully completed day compounds at +1%">
+      <b id="compoundVal">1.00×</b>
+      <small id="compoundLbl">1.01<sup>0</sup></small>
+    </div>
+  </header>
+
+  <main id="view" class="stack"></main>
+  <div class="saved" id="savedLbl"></div>
+</div>
+
+<button class="fab" id="fab" aria-label="Add a habit">+</button>
+
+<nav class="tabs" aria-label="Sections"><div>
+  <button data-tab="today" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.5L16 9.5"/></svg>Today</button>
+  <button data-tab="progress"><svg viewBox="0 0 24 24"><path d="M4 19h16M6 16l4-5 3 3 5-7"/></svg>Progress</button>
+  <button data-tab="habits"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Habits</button>
+</div></nav>
+
+<div id="sheetRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+(function(){
+"use strict";
+const LS_KEY = "onepercent.v1";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const pad = n => String(n).padStart(2,"0");
+const keyOf = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const parseKey = k => { const [y,m,d] = k.split("-").map(Number); return new Date(y,m-1,d); };
+const todayKey = () => keyOf(new Date());
+
+const LAWS = [
+  ["1st law · Make it obvious","Put the cue where you can't miss it.","Leave the book on your pillow. Fill the water bottle tonight."],
+  ["1st law · Make it obvious","Use an implementation intention.","“I will [habit] at [time] in [place].” Vague plans fade."],
+  ["2nd law · Make it attractive","Bundle it with something you want.","Only listen to your favourite podcast while you walk."],
+  ["2nd law · Make it attractive","Stack it on an existing habit.","“After I pour my coffee, I will write one line in my journal.”"],
+  ["3rd law · Make it easy","Scale it down to two minutes.","Show up first. Getting good comes after getting started."],
+  ["3rd law · Make it easy","Reduce friction for good habits.","Lay out the running shoes. Prep the gym bag at night."],
+  ["4th law · Make it satisfying","Never miss twice.","Missing once is an accident. Missing twice starts a new pattern."],
+  ["4th law · Make it satisfying","Don't break the chain.","A visual streak is its own small reward. Tap the circle."],
+  ["Identity","Every action is a vote for who you want to become.","You don't need a unanimous vote. You need a majority."],
+  ["Systems","Fall to the level of your systems.","Goals set the direction. Daily systems make the progress."],
+];
+
+const STARTERS = [
+  {name:"Read 10 pages", identity:"a reader", cue:"At 9:30 pm in bed", stack:"After I plug in my phone", tiny:"Read one page", reward:"Mark the streak"},
+  {name:"Walk 20 minutes", identity:"an active person", cue:"At 12:30 pm, around the block", stack:"After I finish lunch", tiny:"Put on walking shoes", reward:"Favourite podcast only on walks"},
+  {name:"Drink a glass of water", identity:"someone who looks after their body", cue:"At 7:00 am in the kitchen", stack:"After I turn off my alarm", tiny:"Fill the glass", reward:"Tick it off"},
+  {name:"Write 3 lines in a journal", identity:"a reflective person", cue:"At 10:00 pm at my desk", stack:"After I brush my teeth", tiny:"Write one sentence", reward:"Tick it off"},
+  {name:"Phone stays out of the bedroom", identity:"someone who protects their sleep", cue:"At 10:15 pm, charger in the hall", stack:"After I set tomorrow's alarm", tiny:"Plug it in outside", reward:"Better mornings"},
+];
+
+let state = { v:1, habits:[], log:{}, start: todayKey() };
+let tab = "today";
+let store = null;
+let storeKind = "loading";
+let lastPopped = null;
+
+/* ---------- storage ---------- */
+function lsLoad(){ try{ const r = localStorage.getItem(LS_KEY); return r ? JSON.parse(r) : null; }catch(e){ return null; } }
+function lsSave(s){ try{ localStorage.setItem(LS_KEY, JSON.stringify(s)); }catch(e){} }
+function normalize(s){
+  if(!s || typeof s !== "object") return null;
+  return { v:1, habits: Array.isArray(s.habits) ? s.habits.filter(h=>h && h.id && h.name) : [],
+           log: (s.log && typeof s.log === "object") ? s.log : {}, start: typeof s.start === "string" ? s.start : todayKey() };
+}
+
+let saveTimer = null, writing = false, pending = false;
+function persist(){
+  lsSave(state);
+  if(!store) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flush, 500);
+}
+async function flush(){
+  if(writing){ pending = true; return; }
+  writing = true;
+  try{ await store.save(JSON.parse(JSON.stringify(state))); setSaved(); }
+  catch(e){
+    if(e && e.code === "unavailable"){ setTimeout(flush, 1500 + Math.random()*1000); }
+    else { $("#savedLbl").textContent = "Couldn't sync. Saved on this device."; }
+  }
+  writing = false;
+  if(pending){ pending = false; flush(); }
+}
+function setSaved(){
+  $("#savedLbl").textContent = storeKind === "local" ? "Saved on this device · back it up from Habits" : "";
+}
+
+async function initStore(){
+  const local = normalize(lsLoad());
+  if(local) state = local;
+  storeKind = "local";
+  try{ if(navigator.storage && navigator.storage.persist) await navigator.storage.persist(); }catch(e){}
+  setSaved(); render();
+}
+
+function exportData(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+  const name = "one-percent-daily-" + todayKey() + ".json";
+  const file = new File([blob], name, {type:"application/json"});
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    navigator.share({files:[file], title:"One Percent Daily backup"}).catch(()=>{});
+    return;
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+function importData(file){
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const s = normalize(JSON.parse(r.result));
+      if(!s || !s.habits.length) throw 0;
+      state = mergeLocal(s, state); persist(); render(); toast("Backup restored: " + s.habits.length + " habits");
+    }catch(e){ toast("That file isn't a One Percent Daily backup."); }
+  };
+  r.readAsText(file);
+}
+
+/* ---------- derived ---------- */
+const isDone = (id, k) => (state.log[k] || []).includes(id);
+function streak(id){
+  let d = new Date(), n = 0;
+  if(!isDone(id, keyOf(d))) d = addDays(d,-1);
+  while(isDone(id, keyOf(d))){ n++; d = addDays(d,-1); }
+  return n;
+}
+function best(id){
+  const days = Object.keys(state.log).filter(k=>isDone(id,k)).sort();
+  let b=0, run=0, prev=null;
+  days.forEach(k=>{ const dk = parseKey(k); run = (prev && keyOf(addDays(prev,1))===k) ? run+1 : 1; b=Math.max(b,run); prev=dk; });
+  return b;
+}
+function missedYesterday(h){
+  const y = keyOf(addDays(new Date(),-1));
+  const created = h.created || state.start;
+  return y >= created && !isDone(h.id, y) && !isDone(h.id, todayKey());
+}
+function dayRate(k){
+  const active = state.habits.filter(h => (h.created||state.start) <= k);
+  if(!active.length) return null;
+  return active.filter(h=>isDone(h.id,k)).length / active.length;
+}
+function compoundSeries(){
+  const out = []; let v = 1, perfect = 1;
+  let d = parseKey(state.start); const end = new Date();
+  let guard = 0;
+  while(keyOf(d) <= keyOf(end) && guard++ < 2000){
+    const k = keyOf(d), r = dayRate(k);
+    if(r !== null){ v *= 1 + 0.01*(2*r - 1); perfect *= 1.01; }
+    out.push({k, v, perfect, r});
+    d = addDays(d,1);
+  }
+  return out;
+}
+
+/* ---------- render ---------- */
+function render(){
+  document.querySelectorAll("nav.tabs button").forEach(b=>{ if(b.dataset.tab===tab) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
+  const now = new Date();
+  $("#dateLbl").textContent = now.toLocaleDateString(undefined,{weekday:"long", day:"numeric", month:"short"});
+  const series = compoundSeries();
+  const last = series[series.length-1];
+  const fullDays = series.filter(s=>s.r===1).length;
+  $("#compoundVal").textContent = (last ? last.v : 1).toFixed(2) + "×";
+  $("#compoundLbl").innerHTML = "day " + series.length + " · " + fullDays + " full";
+  $("#fab").hidden = tab === "progress";
+  if(tab==="today") renderToday();
+  else if(tab==="progress") renderProgress(series);
+  else renderHabits();
+}
+
+function lawOfDay(){
+  const d = new Date(); const n = Math.floor((d - new Date(d.getFullYear(),0,0))/864e5);
+  return LAWS[n % LAWS.length];
+}
+
+function renderToday(){
+  $("#viewTitle").textContent = "Cast your votes";
+  const tk = todayKey();
+  const law = lawOfDay();
+  let html = `<section class="law" aria-label="Today's principle"><div class="eyebrow">${esc(law[0])}</div><p>${esc(law[1])}</p><span>${esc(law[2])}</span></section>`;
+  if(!state.habits.length){
+    html += `<section class="empty"><h2>Start with something tiny</h2><p>Pick a starter habit to see how it works, or tap + to design your own around who you want to become.</p>
+      ${STARTERS.map((s,i)=>`<button class="starter" data-starter="${i}"><span><b>${esc(s.name)}</b><small>I am ${esc(s.identity)} · ${esc(s.stack)}</small></span><span class="plus" aria-hidden="true">+</span></button>`).join("")}</section>`;
+    $("#view").innerHTML = html; return;
+  }
+  const doneN = state.habits.filter(h=>isDone(h.id,tk)).length;
+  html += `<div class="meter"><div class="bar"><i style="width:${Math.round(100*doneN/state.habits.length)}%"></i></div><span>${doneN}/${state.habits.length} votes</span></div>`;
+  const order = [...state.habits].sort((a,b)=> isDone(a.id,tk) - isDone(b.id,tk));
+  order.forEach(h=>{
+    const done = isDone(h.id,tk), s = streak(h.id);
+    const week = [];
+    for(let i=6;i>=0;i--){ const k = keyOf(addDays(new Date(),-i)); week.push(`<i class="${isDone(h.id,k)?"on":""} ${i===0?"today":""}" title="${k}"></i>`); }
+    const tags = [];
+    if(s>0) tags.push(`<span class="tag hot">${s}-day streak</span>`);
+    if(missedYesterday(h)) tags.push(`<span class="tag warn">Missed yesterday. Never miss twice.</span>`);
+    const cue = h.stack ? `${h.stack}, I will ${lc(h.name)}.` : (h.cue ? `${h.cue}.` : "");
+    html += `<article class="habit ${done?"done":""} ${lastPopped===h.id?"popped":""}" data-id="${esc(h.id)}">
+      <div class="meta">
+        ${h.identity ? `<div class="who">Vote for: <em>I am ${esc(h.identity)}</em></div>` : ""}
+        <div class="name">${esc(h.name)}</div>
+        ${cue ? `<div class="cue">${esc(cue)}</div>` : ""}
+        ${tags.length ? `<div class="tags">${tags.join("")}</div>` : ""}
+      </div>
+      <button class="vote" data-toggle="${esc(h.id)}" aria-pressed="${done}" aria-label="${done?"Undo":"Complete"} ${esc(h.name)}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+      <div class="week" aria-label="Last 7 days">${week.join("")}</div>
+      ${h.tiny && !done ? `<div class="tiny">Low on energy? Just do the two-minute version: <b>${esc(h.tiny)}</b></div>` : ""}
+    </article>`;
+  });
+  $("#view").innerHTML = html;
+  lastPopped = null;
+}
+const lc = s => s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+
+function renderProgress(series){
+  $("#viewTitle").textContent = "Compounding";
+  if(!state.habits.length){ $("#view").innerHTML = `<section class="empty"><h2>No votes yet</h2><p>Add a habit on the Today tab. Your compounding curve, streaks and identity votes appear here.</p></section>`; return; }
+  const W=320, H=150, P=6;
+  const pts = series.slice(-90);
+  const maxV = Math.max(1.02, ...pts.map(p=>Math.max(p.v,p.perfect)));
+  const minV = Math.min(0.98, ...pts.map(p=>p.v));
+  const x = i => pts.length<2 ? W/2 : P + i*(W-2*P)/(pts.length-1);
+  const y = v => H-P - (v-minV)/(maxV-minV)*(H-2*P);
+  const line = key => pts.map((p,i)=>(i?"L":"M")+x(i).toFixed(1)+","+y(p[key]).toFixed(1)).join("");
+  const area = line("v") + `L${x(pts.length-1).toFixed(1)},${H-P}L${x(0).toFixed(1)},${H-P}Z`;
+  const lastP = pts[pts.length-1];
+  const totalVotes = Object.values(state.log).reduce((a,v)=>a+v.length,0);
+  const bestStreak = Math.max(0,...state.habits.map(h=>best(h.id)));
+  const last30 = []; for(let i=0;i<30;i++){ const r = dayRate(keyOf(addDays(new Date(),-i))); if(r!==null) last30.push(r); }
+  const rate30 = last30.length ? Math.round(100*last30.reduce((a,b)=>a+b,0)/last30.length) : 0;
+
+  // heatmap: 12 weeks ending this week (columns Mon..Sun rows)
+  const today = new Date(); const dow = (today.getDay()+6)%7;
+  const startH = addDays(today, -(7*11 + dow));
+  let cells = "";
+  for(let i=0;i<84;i++){
+    const d = addDays(startH,i), k = keyOf(d);
+    if(d > today){ cells += `<i style="opacity:.35"></i>`; continue; }
+    const r = dayRate(k);
+    const st = r ? `background:color-mix(in srgb,var(--accent) ${Math.round(20+80*r)}%,var(--sunk))` : "";
+    cells += `<i style="${st}" title="${k}${r!==null?" · "+Math.round(r*100)+"%":""}"></i>`;
+  }
+
+  // identity votes
+  const byId = {};
+  state.habits.forEach(h=>{ const key = h.identity || "Unlabelled"; byId[key] = (byId[key]||0) + Object.values(state.log).filter(v=>v.includes(h.id)).length; });
+  const idMax = Math.max(1,...Object.values(byId));
+  const idRows = Object.entries(byId).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div><div class="lbl"><b>I am ${esc(k)}</b><span>${v} vote${v===1?"":"s"}</span></div><div class="bar"><i style="width:${Math.round(100*v/idMax)}%"></i></div></div>`).join("");
+
+  $("#view").innerHTML = `
+  <section class="panel">
+    <div><div class="eyebrow">Last ${pts.length} day${pts.length===1?"":"s"}</div><h2>${lastP.v.toFixed(2)}× where you started</h2></div>
+    <svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Compounding curve">
+      <line x1="${P}" x2="${W-P}" y1="${y(1)}" y2="${y(1)}" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+      <path d="${area}" fill="var(--accent)" fill-opacity=".14"/>
+      <path d="${line("perfect")}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <path d="${line("v")}" fill="none" stroke="var(--accent)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+      <circle cx="${x(pts.length-1)}" cy="${y(lastP.v)}" r="4" fill="var(--accent)"/>
+    </svg>
+    <div class="legend"><span><i></i>You: +1% for a full day, −1% for a blank one</span><span><i class="dash"></i>Every habit, every day (${lastP.perfect.toFixed(2)}×)</span></div>
+    <p class="note">1.01<sup>365</sup> ≈ 37.8. 0.99<sup>365</sup> ≈ 0.03. Small daily changes decide where you end up.</p>
+  </section>
+  <div class="stats">
+    <div class="stat"><b>${totalVotes}</b><small>total votes</small></div>
+    <div class="stat"><b>${bestStreak}</b><small>best streak</small></div>
+    <div class="stat"><b>${rate30}%</b><small>30-day rate</small></div>
+  </div>
+  <section class="panel"><div><div class="eyebrow">12 weeks · Mon to Sun</div><h2>Don't break the chain</h2></div><div class="heat">${cells}</div></section>
+  <section class="panel"><div><div class="eyebrow">Identity</div><h2>Who you're voting for</h2></div><div class="ident">${idRows}</div></section>`;
+}
+
+const BACKUP = `<section class="panel"><div><div class="eyebrow">Backup</div><h2>Your data lives on this phone</h2></div>
+  <p class="note">Export a backup file now and then. Import it on a new phone, or after clearing your browser, to bring your habits and streaks back.</p>
+  <div class="row"><button class="btn ghost" id="exportBtn">Export backup</button><label class="btn ghost" for="importFile" style="text-align:center">Import backup</label></div>
+  <input type="file" id="importFile" accept="application/json,.json" hidden></section>`;
+function renderHabits(){
+  $("#viewTitle").textContent = "Your system";
+  if(!state.habits.length){ $("#view").innerHTML = `<section class="empty"><h2>No habits yet</h2><p>Tap + to design one with a cue, a stack, a two-minute version and a reward.</p></section>` + BACKUP; return; }
+  $("#view").innerHTML = `<section class="panel">${state.habits.map(h=>`
+    <div class="hrow"><div><b>${esc(h.name)}</b><small>${h.identity?"I am "+esc(h.identity)+" · ":""}${streak(h.id)}-day streak · best ${best(h.id)}</small></div>
+    <button class="btn ghost" data-edit="${esc(h.id)}">Edit</button></div>`).join("")}</section>
+    <p class="note" style="color:var(--muted);font-size:13px;margin:0 4px">Tip: if a habit keeps slipping, don't add willpower. Make the cue more obvious or the first step smaller.</p>` + BACKUP;
+}
+
+/* ---------- sheet ---------- */
+const FIELDS = [
+  ["name","Habit","","e.g. Read 10 pages",""],
+  ["identity","Who does this make you?","Identity","a reader","Finish the sentence “I am …”"],
+  ["cue","When and where","1 · Obvious","At 9:30 pm in bed","I will [habit] at [time] in [place]"],
+  ["stack","Habit stack","2 · Attractive","After I plug in my phone","After [current habit], I will [new habit]"],
+  ["tiny","Two-minute version","3 · Easy","Read one page","The smallest version you can do on a bad day"],
+  ["reward","Immediate reward","4 · Satisfying","Tea while I read","Something you enjoy right after"],
+];
+function openSheet(id){
+  const h = id ? state.habits.find(x=>x.id===id) : null;
+  $("#sheetRoot").innerHTML = `<div class="sheet-bg" id="sheetBg"><form class="sheet" id="sheetForm" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="grab"></div>
+    <h2 id="sheetTitle">${h?"Edit habit":"Design a habit"}</h2>
+    ${FIELDS.map(([k,l,law,ph,help])=>`<div class="field">${law?`<span class="law-k">${law}</span>`:""}<label for="f-${k}">${l}</label>
+      <input id="f-${k}" name="${k}" placeholder="${esc(ph)}" value="${esc(h?h[k]:"")}" ${k==="name"?"required":""} autocomplete="off" maxlength="120">${help?`<small>${esc(help)}</small>`:""}</div>`).join("")}
+    <div class="row"><button type="button" class="btn ghost" id="cancelBtn">Cancel</button><button type="submit" class="btn">${h?"Save":"Add habit"}</button></div>
+    ${h?`<button type="button" class="btn danger block" id="delBtn">Delete habit</button><div id="confirmBox"></div>`:""}
+  </form></div>`;
+  const close = () => { $("#sheetRoot").innerHTML = ""; };
+  $("#sheetBg").addEventListener("click", e=>{ if(e.target.id==="sheetBg") close(); });
+  $("#cancelBtn").onclick = close;
+  $("#sheetForm").addEventListener("submit", e=>{
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.target).entries());
+    Object.keys(data).forEach(k=> data[k] = data[k].trim());
+    if(!data.name) return;
+    data.identity = data.identity.replace(/^i am\s+/i,"");
+    if(h) Object.assign(h, data);
+    else state.habits.push({ id: "h"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), created: todayKey(), ...data });
+    persist(); close(); render(); toast(h?"Saved":"Habit added. Start with the two-minute version.");
+  });
+  if(h){
+    $("#delBtn").onclick = () => {
+      $("#confirmBox").innerHTML = `<div class="confirm">Delete “${esc(h.name)}” and its ${Object.values(state.log).filter(v=>v.includes(h.id)).length} votes? This can't be undone.<div class="row"><button type="button" class="btn ghost" id="keepBtn">Keep it</button><button type="button" class="btn danger" id="reallyDel">Delete</button></div></div>`;
+      $("#keepBtn").onclick = () => $("#confirmBox").innerHTML = "";
+      $("#reallyDel").onclick = () => {
+        state.habits = state.habits.filter(x=>x.id!==h.id);
+        for(const k in state.log){ state.log[k] = state.log[k].filter(x=>x!==h.id); if(!state.log[k].length) delete state.log[k]; }
+        persist(); close(); render(); toast("Habit deleted");
+      };
+    };
+  } else setTimeout(()=>$("#f-name").focus(), 50);
+}
+
+let toastT;
+function toast(msg){
+  $("#toastRoot").innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`;
+  clearTimeout(toastT); toastT = setTimeout(()=> $("#toastRoot").innerHTML = "", 2400);
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", e=>{
+  const t = e.target.closest("[data-toggle],[data-starter],[data-edit],[data-tab]");
+  if(!t) return;
+  if(t.dataset.tab){ tab = t.dataset.tab; render(); window.scrollTo(0,0); return; }
+  if(t.dataset.edit){ openSheet(t.dataset.edit); return; }
+  if(t.dataset.starter){
+    const s = STARTERS[+t.dataset.starter];
+    state.habits.push({ id:"h"+Date.now().toString(36), created: todayKey(), ...s });
+    persist(); render(); toast("Added. Tap the circle when it's done."); return;
+  }
+  if(t.dataset.toggle){
+    const id = t.dataset.toggle, k = todayKey();
+    const arr = state.log[k] || (state.log[k] = []);
+    const i = arr.indexOf(id);
+    if(i>=0){ arr.splice(i,1); if(!arr.length) delete state.log[k]; }
+    else {
+      arr.push(id); lastPopped = id;
+      const all = state.habits.every(h=>isDone(h.id,k));
+      const s = streak(id);
+      toast(all ? "Every vote cast today. +1%" : s>1 ? `${s} days in a row` : "Vote cast");
+      try{ navigator.vibrate && navigator.vibrate(12); }catch(_){}
+    }
+    persist(); render();
+  }
+});
+$("#fab").onclick = () => openSheet(null);
+document.addEventListener("click", e=>{ if(e.target.id==="exportBtn") exportData(); });
+document.addEventListener("change", e=>{ if(e.target.id==="importFile" && e.target.files[0]){ importData(e.target.files[0]); e.target.value=""; } });
+window.addEventListener("storage", e=>{ if(e.key===LS_KEY){ const s = normalize(lsLoad()); if(s){ state = s; render(); } } });
+if("serviceWorker" in navigator){ window.addEventListener("load", ()=> navigator.serviceWorker.register("sw.js").catch(()=>{})); }
+document.addEventListener("keydown", e=>{ if(e.key==="Escape") $("#sheetRoot").innerHTML = ""; });
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) render(); });
+setInterval(()=>{ if(!document.hidden) render(); }, 60000);
+
+render();
+initStore();
+})();
+</script>
+</body>
+</html>

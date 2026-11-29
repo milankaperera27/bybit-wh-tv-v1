@@ -1,0 +1,18 @@
+{
+  "name": "One Percent Daily",
+  "short_name": "1% Daily",
+  "description": "A daily habit tracker based on Atomic Habits: identity votes, habit stacking, two-minute versions and a 1% compounding curve.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0E1412",
+  "theme_color": "#0E1412",
+  "categories": ["health", "lifestyle", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
